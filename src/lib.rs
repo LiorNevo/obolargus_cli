@@ -17,6 +17,7 @@
 
 use clap::{Parser, Subcommand};
 
+pub mod bx_wealth;
 pub mod schema;
 pub mod sync;
 pub mod temporal;
@@ -130,6 +131,8 @@ pub enum Command {
     Temporal(temporal::TemporalArgs),
     /// Export the complete system data dictionary as JSON Schema.
     Schema(schema::SchemaArgs),
+    /// Organize, import, review, and migrate the BX Wealth corpus.
+    BxWealth(bx_wealth::BxWealthArgs),
 }
 
 /// Runs the CLI, returning an error message for non-zero exit paths.
@@ -155,6 +158,7 @@ pub fn run(args: Vec<String>) -> Result<(), CliError> {
         Command::Sync(args) => return sync::run(args).map_err(CliError::from),
         Command::Temporal(args) => return temporal::run(args),
         Command::Schema(args) => return schema::run(args),
+        Command::BxWealth(args) => return bx_wealth::run(args),
     }
     Ok(())
 }
