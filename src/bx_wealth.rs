@@ -46,6 +46,9 @@ pub enum BxWealthCommand {
         /// Stop after inventory and classification.
         #[arg(long)]
         scan_only: bool,
+        /// Resume a failed import run by id.
+        #[arg(long)]
+        resume: Option<String>,
     },
     /// Inspect, decide, approve, or discard staged datasets.
     Datasets {
@@ -175,7 +178,11 @@ pub fn run(args: BxWealthArgs) -> Result<(), CliError> {
             dry_run,
             apply,
         } => organize_command(corpus, dry_run, apply),
-        BxWealthCommand::Import { corpus, scan_only } => import_command(corpus, scan_only),
+        BxWealthCommand::Import {
+            corpus,
+            scan_only,
+            resume,
+        } => import_command(corpus, scan_only, resume),
         BxWealthCommand::Datasets { command } => datasets_command(command),
         BxWealthCommand::Migrations { command } => migrations_command(command),
         BxWealthCommand::Verify { dataset, package } => verify_command(dataset, package),
@@ -236,7 +243,11 @@ fn connect_and_migrate(rt: &tokio::runtime::Runtime) -> Result<PgPool, CliError>
     })
 }
 
-fn import_command(corpus: Option<PathBuf>, scan_only: bool) -> Result<(), CliError> {
+fn import_command(
+    corpus: Option<PathBuf>,
+    scan_only: bool,
+    resume: Option<String>,
+) -> Result<(), CliError> {
     let root = resolve_corpus(corpus);
     let rt = runtime()?;
     let pool = connect_and_migrate(&rt)?;
@@ -251,9 +262,16 @@ fn import_command(corpus: Option<PathBuf>, scan_only: bool) -> Result<(), CliErr
         );
         return Ok(());
     }
-    let summary = rt
-        .block_on(import::import_corpus(&pool, &owner, &root))
-        .map_err(|error| CliError::infrastructure(error.to_string()))?;
+    let summary = if let Some(run_id) = resume {
+        let run_id: uuid::Uuid = run_id
+            .parse()
+            .map_err(|_| CliError::usage("invalid run id"))?;
+        rt.block_on(import::import_corpus_with_run(&pool, &owner, &root, run_id))
+            .map_err(|error| CliError::infrastructure(error.to_string()))?
+    } else {
+        rt.block_on(import::import_corpus(&pool, &owner, &root))
+            .map_err(|error| CliError::infrastructure(error.to_string()))?
+    };
     println!(
         "import {:?}: run={} dataset={} discovered={} extracted={} unreadable={}",
         summary.outcome,
