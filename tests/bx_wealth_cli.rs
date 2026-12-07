@@ -42,7 +42,7 @@ fn organize_dry_run_inventories_a_temp_corpus() {
 
 #[test]
 fn scan_only_reports_classification_without_extracting() {
-    if std::env::var("DATABASE_URL").is_err() {
+    if std::env::var("TEST_DATABASE_URL").is_err() {
         return;
     }
     let stamp = std::time::SystemTime::now()
@@ -101,7 +101,7 @@ fn bx_wealth_verbs_are_discoverable() {
 }
 
 fn reset_bx_final_data() {
-    let Ok(url) = std::env::var("DATABASE_URL") else {
+    let Ok(url) = std::env::var("TEST_DATABASE_URL") else {
         return;
     };
     let rt = tokio::runtime::Runtime::new().expect("runtime");
@@ -159,7 +159,7 @@ fn assert_ok(output: &std::process::Output) {
 
 #[test]
 fn bx_wealth_dataset_and_migration_commands_round_trip() {
-    if std::env::var("DATABASE_URL").is_err() {
+    if std::env::var("TEST_DATABASE_URL").is_err() {
         return;
     }
     let stamp = std::time::SystemTime::now()
@@ -168,7 +168,11 @@ fn bx_wealth_dataset_and_migration_commands_round_trip() {
         .as_nanos();
     reset_bx_final_data();
     let owner = format!("cli-coverage-{stamp}");
-    let envs = [("PRIMARY_OWNER_EMAIL", owner.as_str())];
+    let database_url = std::env::var("TEST_DATABASE_URL").expect("test database");
+    let envs = [
+        ("PRIMARY_OWNER_EMAIL", owner.as_str()),
+        ("DATABASE_URL", database_url.as_str()),
+    ];
     let root = std::env::temp_dir().join(format!("obolargus-cli-bx-{stamp}"));
     fs::create_dir_all(&root).unwrap();
     let fixture_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
