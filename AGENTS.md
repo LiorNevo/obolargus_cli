@@ -2,7 +2,7 @@
 
 Operational rules for contributors and AI agents working in this crate.
 
-## Conventions (from `.specify/memory/constitution.md`)
+## Conventions (from `../.specify/memory/constitution.md`)
 
 - No `unsafe`, no `unwrap`, no `panic` in production code — use `Result`.
 - Coverage must stay 90%+ (verified with `cargo-llvm-cov`).
@@ -11,7 +11,7 @@ Operational rules for contributors and AI agents working in this crate.
 
 ## Contract rules
 
-- Honor `contracts/cli-contract.md`: `--version` prints semver and exits 0;
+- Honor `../specs/001-boilerplate-submodules/contracts/cli-contract.md`: `--version` prints semver and exits 0;
   each placeholder command acknowledges and exits 0; unknown commands exit
   non-zero. Executed via `tests/cli_exec.rs`.
 

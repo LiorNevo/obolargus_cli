@@ -1342,7 +1342,7 @@ mod tests {
     }
 
     #[async_trait::async_trait]
-    impl obolargus_core::market_data::trait_::MarketDataProvider for StubProvider {
+    impl obolargus_core::market_data::provider::MarketDataProvider for StubProvider {
         fn source_id(&self) -> &str {
             &self.id
         }
@@ -1436,7 +1436,7 @@ mod tests {
     fn context_with_url(providers: Vec<StubProvider>, database_url: &str) -> SyncContext {
         let providers: Vec<
             std::sync::Arc<
-                dyn obolargus_core::market_data::trait_::MarketDataProvider + Send + Sync,
+                dyn obolargus_core::market_data::provider::MarketDataProvider + Send + Sync,
             >,
         > = providers
             .into_iter()
@@ -1605,7 +1605,7 @@ mod tests {
     /// still has to be non-empty and the provider has to describe itself.
     #[test]
     fn stub_provider_reports_its_identity() {
-        use obolargus_core::market_data::trait_::MarketDataProvider;
+        use obolargus_core::market_data::provider::MarketDataProvider;
 
         let provider = StubProvider {
             id: "stub".to_string(),
