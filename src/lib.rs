@@ -125,7 +125,7 @@ pub enum Command {
     Backtest,
     /// Generate a report (placeholder)
     Report,
-    /// Synchronize market data (placeholder)
+    /// Synchronize market data (nested verbs; bare form is a placeholder)
     Sync(sync::SyncArgs),
     /// Bitemporal facts, positions, valuations, retention, and verification.
     Temporal(temporal::TemporalArgs),
@@ -174,7 +174,7 @@ mod tests {
     }
 
     #[test]
-    fn parses_every_placeholder_subcommand() {
+    fn parses_every_top_level_subcommand() {
         for arg in ["import", "eval", "backtest", "report", "sync"] {
             let cli = parse(&["obolargus-cli", arg]).expect("subcommand should parse");
             assert!(

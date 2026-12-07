@@ -8,7 +8,7 @@ parent Obolargus repository. Command surface per
 
 - `src/lib.rs` — clap surface (`Cli`, `Command`, `CliError`, `run`) and
   dispatch. The crate is a library so integration tests can call `run()`.
-- `src/main.rs` — 8-line process entry point; maps `Result<(), CliError>` to
+- `src/main.rs` — 17-line process entry point; maps `Result<(), CliError>` to
   the exit code.
 - `src/sync.rs` — `sync` market-data commands.
 - `src/temporal.rs` — bitemporal fact/position/valuation commands.
