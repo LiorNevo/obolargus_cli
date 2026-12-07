@@ -171,9 +171,17 @@ fn bx_wealth_dataset_and_migration_commands_round_trip() {
     let envs = [("PRIMARY_OWNER_EMAIL", owner.as_str())];
     let root = std::env::temp_dir().join(format!("obolargus-cli-bx-{stamp}"));
     fs::create_dir_all(&root).unwrap();
-    let fixture = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../obolargus_core/tests/fixtures/bx_wealth/sample.pdf");
-    fs::copy(&fixture, root.join("02-25-26 BREP X - Distribution.pdf")).unwrap();
+    let fixture_dir = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../obolargus_core/tests/fixtures/bx_wealth/organized");
+    let expected: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(fixture_dir.join("expected.json")).unwrap())
+            .unwrap();
+    for entry in fs::read_dir(&fixture_dir).unwrap() {
+        let entry = entry.unwrap();
+        if entry.path().extension().is_some_and(|ext| ext == "pdf") {
+            fs::copy(entry.path(), root.join(entry.file_name())).unwrap();
+        }
+    }
     let corpus = root.to_str().unwrap();
 
     let organized = run_bx(
@@ -184,6 +192,13 @@ fn bx_wealth_dataset_and_migration_commands_round_trip() {
     let imported = run_bx(&["bx-wealth", "import", "--corpus", corpus], &envs);
     assert_ok(&imported);
     let stdout = String::from_utf8_lossy(&imported.stdout);
+    for field in ["discovered", "extracted", "unreadable"] {
+        let expected = expected[field].as_u64().expect("expected count");
+        assert!(
+            stdout.contains(&format!("{field}={expected}")),
+            "expected {field}={expected} in {stdout}"
+        );
+    }
     let dataset_id = stdout
         .split("dataset=")
         .nth(1)
