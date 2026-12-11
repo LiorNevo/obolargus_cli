@@ -6,6 +6,7 @@ edition.workspace = true
 rust-version.workspace = true
 
 [dependencies]
+vstd = "=0.0.0-2026-12-06-0432"
 obolargus-core = { path = "../obolargus_core" }
 obolargus-server = { path = "../obolargus_server" }
 lx_engine = { path = "../lx_engine" }
@@ -23,6 +24,9 @@ chrono.workspace = true
 envconfig = "0.11.1"
 dotenvy = "0.15.7"
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
+
+[package.metadata.verus]
+verify = true
 
 # Integration tests under `tests/` link against the crate as an external
 # crate, so anything they `use` directly must also be a dev-dependency.

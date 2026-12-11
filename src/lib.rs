@@ -17,10 +17,13 @@
 
 use clap::{Parser, Subcommand};
 
+use crate::verified::{ExitKind, exit_code};
+
 pub mod bx_wealth;
 pub mod schema;
 pub mod sync;
 pub mod temporal;
+pub mod verified;
 
 /// Serializes database-backed unit tests that share `TEST_DATABASE_URL`.
 /// Integration tests in `tests/` are separate binaries and use their own
@@ -57,28 +60,28 @@ impl CliError {
     /// Exit code 1: infrastructure or unexpected failure.
     pub fn infrastructure(message: impl Into<String>) -> Self {
         Self {
-            code: 1,
+            code: exit_code(ExitKind::Infrastructure),
             message: message.into(),
         }
     }
     /// Exit code 2: usage error.
     pub fn usage(message: impl Into<String>) -> Self {
         Self {
-            code: 2,
+            code: exit_code(ExitKind::Usage),
             message: message.into(),
         }
     }
     /// Exit code 3: no value at the requested instant.
     pub fn not_found(message: impl Into<String>) -> Self {
         Self {
-            code: 3,
+            code: exit_code(ExitKind::NotFound),
             message: message.into(),
         }
     }
     /// Exit code 5: verification failed.
     pub fn verification_failed(message: impl Into<String>) -> Self {
         Self {
-            code: 5,
+            code: exit_code(ExitKind::VerificationFailed),
             message: message.into(),
         }
     }
@@ -86,7 +89,7 @@ impl CliError {
     /// distinct so the wording is uniform across forwards-compatible verbs.
     pub fn not_implemented(message: impl Into<String>) -> Self {
         Self {
-            code: 1,
+            code: exit_code(ExitKind::Infrastructure),
             message: format!("not implemented: {}", message.into()),
         }
     }
