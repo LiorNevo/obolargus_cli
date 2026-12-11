@@ -16,7 +16,9 @@ use serde::Serialize;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use obolargus_core::temporal::facts::read::{fact_as_known, fact_at, fact_history, fact_series};
+use obolargus_core::temporal::facts::read::{
+    fact_as_known_with_source, fact_at_with_source, fact_history, fact_series_with_source,
+};
 use obolargus_core::temporal::instant::TemporalWindow;
 use obolargus_core::temporal::verify::{verify_lookahead, verify_parity};
 use obolargus_core::temporal::{FactInput, FactValue, RetractionInput, retract_fact, write_fact};
@@ -111,6 +113,9 @@ pub struct FactQuery {
     /// Transaction-time instant; when set, the read is as-known.
     #[arg(long = "known-at", value_name = "INSTANT")]
     pub known_at: Option<String>,
+    /// Pin one reporting source; omit for the declared source precedence.
+    #[arg(long, value_name = "ID")]
+    pub source: Option<String>,
 }
 
 /// A series query.
@@ -131,6 +136,9 @@ pub struct FactSeriesQuery {
     /// Read as known at this instant.
     #[arg(long = "known-at", value_name = "INSTANT")]
     pub known_at: Option<String>,
+    /// Pin one reporting source; omit for the declared source precedence.
+    #[arg(long, value_name = "ID")]
+    pub source: Option<String>,
 }
 
 /// A profile query.
@@ -292,9 +300,26 @@ async fn run_facts(
             let at = parse_valid_at(&query.at)?;
             let point = match &query.known_at {
                 Some(raw) => {
-                    fact_as_known(pool, subject, &query.fact_type, at, parse_known_at(raw)?).await?
+                    fact_as_known_with_source(
+                        pool,
+                        subject,
+                        &query.fact_type,
+                        at,
+                        parse_known_at(raw)?,
+                        query.source.as_deref(),
+                    )
+                    .await?
                 }
-                None => fact_at(pool, subject, &query.fact_type, at).await?,
+                None => {
+                    fact_at_with_source(
+                        pool,
+                        subject,
+                        &query.fact_type,
+                        at,
+                        query.source.as_deref(),
+                    )
+                    .await?
+                }
             };
             let point = point.ok_or_else(|| {
                 CliError::not_found(format!(
@@ -312,7 +337,15 @@ async fn run_facts(
             let window =
                 TemporalWindow::new(parse_valid_at(&query.from)?, parse_valid_at(&query.to)?)?;
             let known_at = query.known_at.as_deref().map(parse_known_at).transpose()?;
-            let points = fact_series(pool, subject, &query.fact_type, window, known_at).await?;
+            let points = fact_series_with_source(
+                pool,
+                subject,
+                &query.fact_type,
+                window,
+                known_at,
+                query.source.as_deref(),
+            )
+            .await?;
             emit(args, &points, || {
                 for point in &points {
                     render_point(point);
@@ -556,6 +589,7 @@ mod tests {
             fact_type: "market_price".to_string(),
             at: at.to_string(),
             known_at: known_at.map(str::to_string),
+            source: None,
         }
     }
 
@@ -982,6 +1016,7 @@ mod tests {
                     from: "2026-02-01".to_string(),
                     to: "2026-01-01".to_string(),
                     known_at: None,
+                    source: None,
                 }),
                 &outer,
             )
@@ -1105,6 +1140,7 @@ mod tests {
                 from: "2026-02-01".to_string(),
                 to: "2026-02-03".to_string(),
                 known_at: Some("2026-02-02T00:00:00Z".to_string()),
+                source: None,
             })),
             Some(&url),
             false,
@@ -1117,6 +1153,7 @@ mod tests {
                 from: "2025-01-01".to_string(),
                 to: "2025-02-01".to_string(),
                 known_at: None,
+                source: None,
             })),
             Some(&url),
             false,
