@@ -2,6 +2,8 @@
 //!
 //! The first slice covers the process exit codes fixed by
 //! `specs/001-boilerplate-submodules/contracts/cli-contract.md` §8.
+//! Spec 045's `bx-wealth import --scan-only` test wiring exercises the
+//! database environment without changing these documented exit codes.
 
 use vstd::prelude::*;
 

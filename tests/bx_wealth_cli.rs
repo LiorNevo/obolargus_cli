@@ -56,6 +56,7 @@ fn scan_only_reports_classification_without_extracting() {
         b"fixture",
     )
     .unwrap();
+    let database_url = std::env::var("TEST_DATABASE_URL").expect("test database");
     let output = cli()
         .args([
             "bx-wealth",
@@ -64,6 +65,7 @@ fn scan_only_reports_classification_without_extracting() {
             root.to_str().unwrap(),
             "--scan-only",
         ])
+        .env("DATABASE_URL", &database_url)
         .output()
         .expect("run cli");
     assert!(
