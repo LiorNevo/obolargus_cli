@@ -261,6 +261,9 @@ pub struct LoadOutput {
     pub per_source_failed: std::collections::BTreeMap<String, usize>,
     /// One line per unique requested identifier.
     pub identifiers: Vec<obolargus_core::market_data::load::LoadIdentifierOutcome>,
+    /// Safe notices for sources skipped during the load.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<obolargus_core::market_data::load::SourceNotice>,
 }
 
 /// The outcome counters of a load run.
@@ -323,6 +326,7 @@ impl From<&IdentifierLoadReport> for LoadOutput {
             per_source_attempted: report.per_source_attempted.clone(),
             per_source_failed: report.per_source_failed.clone(),
             identifiers: report.identifiers.clone(),
+            notices: report.notices.clone(),
         }
     }
 }
@@ -717,6 +721,12 @@ fn print_load(output: &LoadOutput, args: &LoadArgs) -> Result<(), String> {
         if output.identifiers.is_empty() {
             println!("no identifiers");
         }
+        for notice in &output.notices {
+            println!(
+                "NOTICE {} ({}): {}",
+                notice.display_name, notice.code, notice.message
+            );
+        }
         return Ok(());
     }
     println!("{}", render(output)?);
@@ -847,6 +857,12 @@ fn print_load_range(output: &RangeLoadOutput, args: &LoadRangeArgs) -> Result<()
                 + output.report.totals.storage_failure,
             output.report.totals.assets_created,
         );
+        for notice in &output.report.notices {
+            println!(
+                "NOTICE {} ({}): {}",
+                notice.display_name, notice.code, notice.message
+            );
+        }
         return Ok(());
     }
     println!("{}", render(output)?);
@@ -1641,6 +1657,7 @@ mod tests {
             .expect("timestamp");
         IdentifierLoadReport {
             report_version: 1,
+            notices: Vec::new(),
             run_id: Some(Uuid::from_u128(1)),
             data_domain: obolargus_core::market_data::DataDomain::MarketData,
             as_of_date: Some(chrono::NaiveDate::from_ymd_opt(2026, 1, 2).expect("date")),
@@ -1668,6 +1685,22 @@ mod tests {
             ended_at: at,
             duration_ms: 12,
         }
+    }
+
+    #[test]
+    fn load_output_carries_source_notices() {
+        let mut report = sample_load_report();
+        report.notices = vec![obolargus_core::market_data::load::SourceNotice {
+            source_id: "charles_schwab".into(),
+            display_name: "Charles Schwab".into(),
+            code: "authorization_required".into(),
+            message: "Connect Charles Schwab.".into(),
+        }];
+        let output = LoadOutput::from(&report);
+        assert_eq!(output.notices.len(), 1);
+        assert_eq!(output.notices[0].source_id, "charles_schwab");
+        let rendered = render(&output).expect("json");
+        assert!(rendered.contains("authorization_required"));
     }
 
     #[test]
@@ -1721,6 +1754,7 @@ mod tests {
             assets_adopted: report.assets_adopted,
             per_source_attempted: report.per_source_attempted.clone(),
             per_source_failed: report.per_source_failed.clone(),
+            notices: report.notices.clone(),
             started_at: report.started_at,
             ended_at: report.ended_at,
             duration_ms: report.duration_ms,
@@ -1733,6 +1767,7 @@ mod tests {
         let sample = sample_load_report();
         let report = IdentifierRangeLoadReport {
             report_version: 1,
+            notices: Vec::new(),
             data_domain: obolargus_core::market_data::DataDomain::MarketData,
             range_group_id: Uuid::from_u128(99),
             from: date,
@@ -1797,6 +1832,7 @@ mod tests {
         let sample = sample_load_report();
         let report = IdentifierRangeLoadReport {
             report_version: 1,
+            notices: Vec::new(),
             data_domain: obolargus_core::market_data::DataDomain::MarketData,
             range_group_id: Uuid::from_u128(99),
             from: date,

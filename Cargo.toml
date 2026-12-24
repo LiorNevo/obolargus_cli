@@ -45,3 +45,4 @@ sqlx = { version = "0.9.1", default-features = false, features = [
 ] }
 tokio = { version = "1.54.1", features = ["macros", "rt-multi-thread"] }
 uuid = { version = "1.29.3", features = ["v4", "serde"] }
+wiremock = "0.6.5"

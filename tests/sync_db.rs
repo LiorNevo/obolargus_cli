@@ -92,6 +92,8 @@ struct CliEnv {
     original_database_url: Option<String>,
     original_dry_run: Option<String>,
     original_sources: Option<String>,
+    original_schwab_client_id: Option<String>,
+    original_schwab_client_secret: Option<String>,
 }
 
 impl CliEnv {
@@ -102,6 +104,8 @@ impl CliEnv {
         let original_database_url = std::env::var("DATABASE_URL").ok();
         let original_dry_run = std::env::var("OBOLARGUS_SYNC_DRY_RUN").ok();
         let original_sources = std::env::var("MARKET_DATA_SOURCES").ok();
+        let original_schwab_client_id = std::env::var("CHARLES_SCHWAB_CLIENT_ID").ok();
+        let original_schwab_client_secret = std::env::var("CHARLES_SCHWAB_CLIENT_SECRET").ok();
 
         unsafe {
             match database_url {
@@ -113,12 +117,18 @@ impl CliEnv {
                 if dry_run { "true" } else { "false" },
             );
             std::env::set_var("MARKET_DATA_SOURCES", DISABLED_SOURCE_CONFIG);
+            // Keep the disabled-source fixture isolated from workspace
+            // Charles Schwab credentials, which would auto-register a source.
+            std::env::remove_var("CHARLES_SCHWAB_CLIENT_ID");
+            std::env::remove_var("CHARLES_SCHWAB_CLIENT_SECRET");
         }
 
         Self {
             original_database_url,
             original_dry_run,
             original_sources,
+            original_schwab_client_id,
+            original_schwab_client_secret,
         }
     }
 }
@@ -137,6 +147,14 @@ impl Drop for CliEnv {
             match &self.original_sources {
                 Some(value) => std::env::set_var("MARKET_DATA_SOURCES", value),
                 None => std::env::remove_var("MARKET_DATA_SOURCES"),
+            }
+            match &self.original_schwab_client_id {
+                Some(value) => std::env::set_var("CHARLES_SCHWAB_CLIENT_ID", value),
+                None => std::env::remove_var("CHARLES_SCHWAB_CLIENT_ID"),
+            }
+            match &self.original_schwab_client_secret {
+                Some(value) => std::env::set_var("CHARLES_SCHWAB_CLIENT_SECRET", value),
+                None => std::env::remove_var("CHARLES_SCHWAB_CLIENT_SECRET"),
             }
         }
     }

@@ -21,6 +21,7 @@ use crate::verified::{ExitKind, exit_code};
 
 pub mod bx_wealth;
 pub mod schema;
+pub mod schwab;
 pub mod sync;
 pub mod temporal;
 pub mod verified;
@@ -41,6 +42,8 @@ pub(crate) mod test_lock {
 
 /// The `schema` subcommand family.
 pub use schema::{SchemaArgs, SchemaCommand};
+/// The `schwab` subcommand family.
+pub use schwab::{SchwabArgs, SchwabCommand};
 /// The `sync` subcommand family.
 pub use sync::{SyncArgs, SyncCommand};
 /// The `temporal` subcommand family.
@@ -136,6 +139,8 @@ pub enum Command {
     Schema(schema::SchemaArgs),
     /// Organize, import, review, and migrate the BX Wealth corpus.
     BxWealth(bx_wealth::BxWealthArgs),
+    /// Charles Schwab OAuth connection status, connect, and disconnect.
+    Schwab(schwab::SchwabArgs),
 }
 
 /// Runs the CLI, returning an error message for non-zero exit paths.
@@ -162,6 +167,13 @@ pub fn run(args: Vec<String>) -> Result<(), CliError> {
         Command::Temporal(args) => return temporal::run(args),
         Command::Schema(args) => return schema::run(args),
         Command::BxWealth(args) => return bx_wealth::run(args),
+        Command::Schwab(args) => {
+            return tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|e| CliError::infrastructure(format!("runtime: {e}")))?
+                .block_on(schwab::run(&args));
+        }
     }
     Ok(())
 }
